@@ -34,7 +34,8 @@ export function registerFriendTools(server: McpServer, client: OpenApiClient): v
         PAGE_REQ,
         `${RESULT_WRAP} ${PAGE_RESP}`,
         'list 项: id(好友编号), friendId(好友id), token(好友令牌,发送好友消息使用),',
-        'headImgUrl, nickName, emailStatus(0/1/2), havePhone(0/1), isFollow(0/1), remark, createTime。'
+        'headImgUrl, nickName, emailStatus(0/1/2), havePhone(0/1), isFollow(0/1), remark, createTime,',
+        'appId(好友关系所属的微信服务号appId；同一好友扫了不同服务号的个人二维码会有多条), appName(微信服务号名称)。'
       ].join(' '),
       inputSchema: {
         current: z.number().int().optional().describe('当前所在分页数，默认1'),
@@ -87,17 +88,26 @@ export function registerFriendTools(server: McpServer, client: OpenApiClient): v
       title: '将好友加入黑名单',
       description: [
         'POST /open/friend/addBlacklist - 高风险：将好友加入黑名单。',
-        '加入后将解除双方好友关系，对方无法再添加你。不能将自己加入黑名单，仅可将已有好友加入黑名单。',
-        '请求(url): friendId(好友id,必填；来自好友列表 friendId)。',
+        '黑名单按微信服务号区分：传 appId 只解除双方在该服务号下的好友关系，对方无法再通过该服务号添加你，其他服务号不受影响；',
+        '不传 appId 会拉黑该好友在所有服务号下的关系。不能将自己加入黑名单，仅可将已有好友加入黑名单。',
+        '请求(url): friendId(好友id,必填；来自好友列表 friendId), appId(可选；取好友列表同一条记录的 appId，该字段为空时传空字符串)。',
         `${RESULT_WRAP}`
       ].join(' '),
       inputSchema: {
-        friendId: z.number().describe('好友id（好友列表的 friendId 字段）')
+        friendId: z.number().describe('好友id（好友列表的 friendId 字段）'),
+        appId: z
+          .string()
+          .optional()
+          .describe('微信服务号appId（好友列表同一条记录的 appId 字段，为空时传空字符串）；不传则拉黑所有服务号')
       }
     },
-    async ({ friendId }) =>
+    async ({ friendId, appId }) =>
       runOpenTool(client, () =>
-        client.request('/open/friend/addBlacklist', { method: 'POST', query: { friendId } })
+        // buildUrl 会丢掉空字符串的参数，appId 为空时直接拼在路径上，否则会变成拉黑所有服务号
+        client.request(appId === '' ? '/open/friend/addBlacklist?appId=' : '/open/friend/addBlacklist', {
+          method: 'POST',
+          query: { friendId, appId }
+        })
       )
   );
 
@@ -109,7 +119,9 @@ export function registerFriendTools(server: McpServer, client: OpenApiClient): v
         'POST /open/friend/blacklistList - 获取好友黑名单列表。',
         PAGE_REQ,
         `${RESULT_WRAP} ${PAGE_RESP}`,
+        '按微信服务号区分，同一好友在多个服务号下被拉黑时有多条。',
         'list 项: id(黑名单记录ID,解除黑名单时使用), friendId(被拉黑好友ID),',
+        'appId(在哪个微信服务号下拉黑的；早期没记录服务号的为空字符串), appName(微信服务号名称),',
         'nickName, headImgUrl, createTime(拉黑时间)。'
       ].join(' '),
       inputSchema: {
@@ -129,7 +141,7 @@ export function registerFriendTools(server: McpServer, client: OpenApiClient): v
       title: '解除好友黑名单',
       description: [
         'POST /open/friend/removeBlacklist - 高风险：解除好友黑名单。',
-        '解除后不会自动恢复好友关系，需重新扫码添加。',
+        '只解除该记录对应微信服务号下的拉黑。解除后不会自动恢复好友关系，需重新扫码添加。',
         '请求(url): id(黑名单记录ID,必填；来自黑名单列表 id)。',
         `${RESULT_WRAP}`
       ].join(' '),
