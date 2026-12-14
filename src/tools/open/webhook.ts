@@ -4,7 +4,7 @@ import { OpenApiClient } from '../../open-client.js';
 import { PAGE_REQ, PAGE_RESP, RESULT_WRAP, pageBody, runOpenTool } from './helpers.js';
 
 const WEBHOOK_TYPE =
-  'webhook类型；1企业微信机器人,2钉钉,3飞书,4Server酱,50bark,6企业微信应用,7腾讯轻联,8IFTTT,9集简云,10Gotify,11WxPusher,12自定义';
+  'webhook类型；1企业微信机器人,2钉钉,3飞书,4Server酱,5bark,6企业微信应用,7腾讯轻联,8IFTTT,9集简云,10Gotify,11WxPusher,12自定义';
 
 export function registerWebhookTools(server: McpServer, client: OpenApiClient): void {
   server.registerTool(

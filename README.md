@@ -243,7 +243,7 @@ pushplus-mcp --test
 ```
 
 #### 6. `batch_send_message` - 多渠道批量发送
-对应 `/batchSend` 接口，可同时向多个渠道发送：
+对应 `/batchSend` 接口，可同时向多个渠道发送。用户开启消息规则并命中时，实际发送渠道以规则为准，返回的渠道可能与请求的不同：
 
 ```json
 {
@@ -389,7 +389,7 @@ npm run watch
 | `PUSHPLUS_BASE_URL` | API 根地址 | https://www.pushplus.plus | ❌ |
 | `PUSHPLUS_OPEN_API_PREFIX` | 开放接口前缀（发送不走此前缀） | /api | ❌ |
 | `MCP_SERVER_NAME` | MCP 服务器名称 | pushplus-mcp-server | ❌ |
-| `MCP_SERVER_VERSION` | MCP 服务器版本 | 1.1.0 | ❌ |
+| `MCP_SERVER_VERSION` | MCP 服务器版本 | 1.2.0 | ❌ |
 | `DEFAULT_TEMPLATE` | 默认消息模板 | html | ❌ |
 | `DEFAULT_CHANNEL` | 默认推送渠道 | wechat | ❌ |
 | `DEBUG` | 调试模式 | false | ❌ |

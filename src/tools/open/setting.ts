@@ -10,8 +10,15 @@ export function registerSettingTools(server: McpServer, client: OpenApiClient): 
   server.registerTool(
     'open_setting_get_user_settings',
     {
-      title: '获取默认渠道（已废弃）',
-      description: `GET /open/setting/getUserSettings - 已废弃，请改用 listUserDefault/detailUserDefault。${RESULT_WRAP}`
+      title: '获取功能设置',
+      description: [
+        'GET /open/setting/getUserSettings - 获取功能设置；修改各开关前先调用以读取当前值。',
+        `${RESULT_WRAP}`,
+        'data: defaultChannel(用户令牌默认渠道,只读,修改用 add/editUserDefault), defaultChannelTxt, defaultWebhook,',
+        'sendLimit(系统发送限制,只读:0无限制/1禁止发送/2限制微信/21限制单发微信/22限制群发微信),',
+        'recevieLimit(0接收全部/1不接收), sendType(打开方式 0 H5/1小程序), isSend(0禁用/1启用),',
+        'showIp(0隐藏/1显示), extension(微信消息转发,按位:0关闭/1插件/2App/3插件+App)。'
+      ].join(' ')
     },
     async () => runOpenTool(client, () => client.get('/open/setting/getUserSettings'))
   );
@@ -90,16 +97,17 @@ export function registerSettingTools(server: McpServer, client: OpenApiClient): 
       title: '修改默认配置',
       description: [
         'POST /open/setting/editUserDefault - 修改默认推送配置。',
-        `请求: id(必填), channel(必填), tokenId(必填;用户令牌0), option/pre(可选)。`,
+        `请求: id(必填), channel(必填), tokenId(可选;用户令牌0;不传保持原令牌), option/pre(可选)。`,
+        '整体覆盖：option、pre 不传即清空。',
         `${RESULT_WRAP}`,
         'data: 如「修改成功」。'
       ].join(' '),
       inputSchema: {
         id: z.number().describe('默认配置编号'),
         channel: z.string().describe(CHANNEL_ENUM),
-        option: z.string().optional().describe('渠道参数；webhook和cp渠道需填具体编码'),
-        pre: z.string().optional().describe('预处理编码'),
-        tokenId: z.number().describe('消息令牌id；用户令牌为0')
+        option: z.string().optional().describe('渠道参数；webhook和cp渠道需填具体编码；不传即清空'),
+        pre: z.string().optional().describe('预处理编码；不传即清空'),
+        tokenId: z.number().optional().describe('消息令牌id；用户令牌为0；不传保持原令牌')
       }
     },
     async (args) => runOpenTool(client, () => client.post('/open/setting/editUserDefault', args))
@@ -173,17 +181,34 @@ export function registerSettingTools(server: McpServer, client: OpenApiClient): 
   server.registerTool(
     'open_setting_extension',
     {
-      title: '修改插件渠道转发',
+      title: '修改微信渠道消息转发',
       description: [
-        'GET /open/setting/extension - 微信渠道消息是否同步浏览器扩展/桌面应用。',
-        '请求(url): forward(0否/1是,必填)。',
+        'GET /open/setting/extension - 微信渠道消息是否同步浏览器插件/App 接收。',
+        '请求(url): forward(按位:0关闭/1插件/2App/3插件+App,必填)。',
         `${RESULT_WRAP}`
       ].join(' '),
       inputSchema: {
-        forward: z.number().int().describe('是否同步插件/桌面应用接收；0:否，1:是')
+        forward: z.number().int().describe('按位组合；0:关闭，1:浏览器插件，2:App，3:插件+App')
       }
     },
     async ({ forward }) =>
       runOpenTool(client, () => client.get('/open/setting/extension', { forward }))
+  );
+
+  server.registerTool(
+    'open_setting_show_ip',
+    {
+      title: '修改消息中是否显示IP',
+      description: [
+        'GET /open/setting/showIp - 消息详情中是否显示发送方IP。',
+        '请求(url): showIp(0隐藏/1显示,必填)。',
+        `${RESULT_WRAP}`
+      ].join(' '),
+      inputSchema: {
+        showIp: z.number().int().describe('0:隐藏，1:显示')
+      }
+    },
+    async ({ showIp }) =>
+      runOpenTool(client, () => client.get('/open/setting/showIp', { showIp }))
   );
 }

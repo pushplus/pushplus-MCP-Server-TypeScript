@@ -50,7 +50,29 @@ export class PushPlusMcpServer {
     this.registerResources();
   }
 
-  private formatSendResult(result: { code: number; msg: string; data?: string; count?: number }, label = '推送'): {
+  private formatChannelResults(items: BatchSendChannelResult[]): string {
+    let text = `\n\n📋 各渠道发送结果 (共 ${items.length} 个渠道):`;
+    items.forEach((item, index) => {
+      const iconMark = item.code === 200 ? '✅' : '❌';
+      text += `\n\n  ${iconMark} 渠道 ${index + 1}: ${item.channel}`;
+      text += `\n  - 状态码: ${item.code}`;
+      text += `\n  - 消息: ${item.message}`;
+      if (item.shortCode) {
+        text += `\n  - 流水号: ${item.shortCode}`;
+      }
+    });
+    return text;
+  }
+
+  private formatFailureReason(data: unknown): string {
+    if (data === undefined || data === null || data === '') {
+      return '';
+    }
+    const reason = typeof data === 'string' ? data : JSON.stringify(data);
+    return `\n- 失败原因: ${reason}`;
+  }
+
+  private formatSendResult(result: { code: number; msg: string; data?: unknown; count?: number }, label = '推送'): {
     content: Array<{ type: 'text'; text: string }>;
     isError?: boolean;
   } {
@@ -59,7 +81,10 @@ export class PushPlusMcpServer {
 
     let responseText = `${statusText}\n\n📊 响应详情:\n- 状态码: ${result.code}\n- 消息: ${result.msg}`;
 
-    if (result.data) {
+    if (!success) {
+      responseText += this.formatFailureReason(result.data);
+    } else if (result.data) {
+      // 消息规则把一条消息转发到多个渠道时，data 是英文逗号拼接的多个流水号
       responseText += `\n- 📋 流水号: ${result.data} （可用于查询消息发送状态）`;
     }
 
@@ -75,7 +100,8 @@ export class PushPlusMcpServer {
       content: [{
         type: 'text',
         text: responseText
-      }]
+      }],
+      ...(success ? {} : { isError: true })
     };
   }
 
@@ -280,10 +306,10 @@ export class PushPlusMcpServer {
       'batch_send_message',
       {
         title: '多渠道批量发送消息',
-        description: '通过 pushplus /batchSend 接口同时向多个渠道发送消息。channel 用逗号隔开（最多5个），option 与 channel 一一对应。form/doc/excel/webdiff 模板必须传 pushId。',
+        description: '通过 pushplus /batchSend 接口同时向多个渠道发送消息。channel 用逗号隔开（最多5个），option 与 channel 一一对应。form/doc/excel/webdiff 模板必须传 pushId。用户开启消息规则并命中时，实际发送渠道以规则为准，返回的渠道可能与请求的不同，这不是发送异常。',
         inputSchema: {
           content: z.string().describe('具体消息内容，根据不同template支持不同格式'),
-          channel: z.string().default('wechat').describe('发送渠道，多个用逗号隔开。如："wechat,webhook,mail"'),
+          channel: z.string().default('wechat').describe('发送渠道，多个用逗号隔开，最多5个。如："wechat,webhook,mail"'),
           title: z.string().max(200, '消息标题最大长度200字符').optional().describe('消息标题'),
           icon: z.string().optional().describe('消息图标'),
           option: z.string().optional().describe('渠道配置参数(原webhook参数)，多个渠道时用逗号隔开，与channel一一对应。如：",config1,"'),
@@ -318,18 +344,10 @@ export class PushPlusMcpServer {
 
           let responseText = `${statusText}\n\n📊 响应详情:\n- 状态码: ${result.code}\n- 消息: ${result.msg}`;
 
-          if (result.data && Array.isArray(result.data)) {
-            responseText += `\n\n📋 各渠道发送结果 (共 ${result.data.length} 个渠道):`;
-            result.data.forEach((item: BatchSendChannelResult, index: number) => {
-              const channelSuccess = item.code === 200;
-              const iconMark = channelSuccess ? '✅' : '❌';
-              responseText += `\n\n  ${iconMark} 渠道 ${index + 1}: ${item.channel}`;
-              responseText += `\n  - 状态码: ${item.code}`;
-              responseText += `\n  - 消息: ${item.message}`;
-              if (item.shortCode) {
-                responseText += `\n  - 流水号: ${item.shortCode}`;
-              }
-            });
+          if (Array.isArray(result.data)) {
+            responseText += this.formatChannelResults(result.data);
+          } else if (!success) {
+            responseText += this.formatFailureReason(result.data);
           }
 
           if (success) {
@@ -340,7 +358,8 @@ export class PushPlusMcpServer {
             content: [{
               type: 'text',
               text: responseText
-            }]
+            }],
+            ...(success ? {} : { isError: true })
           };
         } catch (error) {
           return {

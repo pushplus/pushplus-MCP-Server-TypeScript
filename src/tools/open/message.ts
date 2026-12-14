@@ -60,7 +60,7 @@ export function registerMessageTools(server: McpServer, client: OpenApiClient): 
     {
       title: '删除消息',
       description: [
-        'DELETE /open/message/deleteMessage - 高风险：删除后所有接收人均无法查看，且无法撤销。',
+        'DELETE /open/message/deleteMessage - 删除自己接收到的这条消息记录，无法撤销；不会删除其他用户收到的消息，即使消息是由你发出的。',
         '请求: shortCode(消息短链码，必填)。',
         `${RESULT_WRAP}`
       ].join(' '),

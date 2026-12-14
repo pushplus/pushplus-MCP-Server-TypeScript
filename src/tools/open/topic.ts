@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { OpenApiClient } from '../../open-client.js';
 import { PAGE_REQ, PAGE_RESP, RESULT_WRAP, pageBody, runOpenTool } from './helpers.js';
 
-const TOPIC_TYPE = '群组类型；0普通群组；1积分群组；2公开群组';
+const TOPIC_TYPE = '群组类型；1积分群组；2公开群组；3私密群组';
 const APPROVE = '是否审核通过；0未审核，1审核不通过，2审核通过';
 
 export function registerTopicTools(server: McpServer, client: OpenApiClient): void {
@@ -75,7 +75,7 @@ export function registerTopicTools(server: McpServer, client: OpenApiClient): vo
         'POST /open/topic/add - 新增群组。',
         '请求: topicCode(编码,必填), topicName(名称,必填), contact(联系方式,必填), introduction(简介,必填),',
         'receiptMessage(加入后回复,可选), appId(绑定公众号Id,可选,默认pushplus公众号), icon(可选),',
-        `topicType(可选,默认0;${TOPIC_TYPE}), price(可选,默认0), topicDescribe(一句话介绍,可选)。`,
+        `topicType(可选,默认2;${TOPIC_TYPE}), price(可选,整数,默认0), topicDescribe(一句话介绍,可选)。`,
         `${RESULT_WRAP}`,
         'data: 新建群组编号(数字)。'
       ].join(' '),
@@ -87,8 +87,8 @@ export function registerTopicTools(server: McpServer, client: OpenApiClient): vo
         receiptMessage: z.string().optional().describe('加入后回复内容'),
         appId: z.string().optional().describe('微信公众号Id；填写绑定后的公众号Id，默认使用pushplus公众号'),
         icon: z.string().optional().describe('群组图标'),
-        topicType: z.number().int().optional().describe('0普通群组；1积分群组；2公开群组；默认0'),
-        price: z.number().optional().describe('积分群组订阅积分；按月；默认0'),
+        topicType: z.number().int().optional().describe('1积分群组；2公开群组；3私密群组；默认2'),
+        price: z.number().int().optional().describe('积分群组订阅积分，整数；按月；默认0'),
         topicDescribe: z.string().optional().describe('一句话介绍')
       }
     },
@@ -166,7 +166,7 @@ export function registerTopicTools(server: McpServer, client: OpenApiClient): vo
         introduction: z.string().optional().describe('群组简介'),
         receiptMessage: z.string().optional().describe('加入后回复内容'),
         icon: z.string().optional().describe('群组图标'),
-        price: z.number().optional().describe('积分群组订阅积分；按月'),
+        price: z.number().int().optional().describe('积分群组订阅积分，整数；按月'),
         topicDescribe: z.string().optional().describe('一句话介绍')
       }
     },

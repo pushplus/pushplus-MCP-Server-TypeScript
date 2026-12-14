@@ -130,7 +130,7 @@ export function registerForwardRuleTools(server: McpServer, client: OpenApiClien
     {
       title: '修改消息规则',
       description: [
-        'POST /open/forwardRule/edit - 修改消息规则（需会员才能开启）；会整体覆盖变量和发送目标。',
+        'POST /open/forwardRule/edit - 修改消息规则（需会员才能开启）；整体覆盖，未传的条件、预处理、模板、生效时段、备注、变量、发送目标都会被清空，先用 open_forward_rule_detail 取回完整规则再改。',
         '必填: id, ruleName。其余同新增。',
         `${RESULT_WRAP}`
       ].join(' '),

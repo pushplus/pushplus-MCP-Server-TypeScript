@@ -45,7 +45,8 @@ export const ChannelEnumSchema = z.enum(CHANNEL_TYPES);
 export const PushPlusResponseSchema = z.object({
   code: z.number(),
   msg: z.string(),
-  data: z.string().optional(),
+  // 成功时为流水号，消息规则转发到多个渠道时是英文逗号拼接的多个流水号；失败时为具体原因
+  data: z.unknown().optional(),
   count: z.number().optional()
 });
 
@@ -108,8 +109,8 @@ export type BatchSendMessage = z.infer<typeof BatchSendMessageSchema>;
 
 // 多渠道发送单条渠道响应
 export interface BatchSendChannelResult {
-  shortCode: string;
-  message: string;
+  shortCode?: string | null;
+  message?: string;
   code: number;
   channel: string;
 }
@@ -118,10 +119,11 @@ export interface BatchSendChannelResult {
 export interface BatchSendResponse {
   code: number;
   msg: string;
-  data: BatchSendChannelResult[];
+  // 成功时为渠道结果数组；失败时为具体原因
+  data?: BatchSendChannelResult[] | string | null;
 }
 
-const USER_AGENT = 'pushplus-mcp-server/1.1.0';
+const USER_AGENT = 'pushplus-mcp-server/1.2.0';
 
 /**
  * pushplus API 客户端类
